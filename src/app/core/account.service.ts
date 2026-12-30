@@ -13,6 +13,8 @@ export interface FamilyChoice {
   role?: Role;
 }
 
+export type Registration = FamilyChoice & { name: string; email: string; password: string };
+
 @Injectable({ providedIn: 'root' })
 export class AccountService {
   private readonly http = inject(HttpClient);
@@ -24,8 +26,15 @@ export class AccountService {
     this.sessions.set(await firstValueFrom(this.http.post<Session>(`${this.api}/auth/login`, body)));
   }
 
-  async register(body: FamilyChoice & { name: string; email: string; password: string }): Promise<void> {
-    this.sessions.set(await firstValueFrom(this.http.post<Session>(`${this.api}/auth/register`, body)));
+  /** Mengirim kode verifikasi ke email; panggil lagi untuk kirim ulang */
+  async register(body: Registration): Promise<void> {
+    await firstValueFrom(this.http.post(`${this.api}/auth/register`, body));
+  }
+
+  /** Akun dibuat di sini, lalu langsung masuk */
+  async verifyEmail(email: string, password: string, code: string): Promise<void> {
+    const body = { email, password, code };
+    this.sessions.set(await firstValueFrom(this.http.post<Session>(`${this.api}/auth/verify-email`, body)));
   }
 
   async forgotPassword(email: string): Promise<void> {

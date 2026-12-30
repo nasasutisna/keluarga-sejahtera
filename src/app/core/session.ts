@@ -88,7 +88,9 @@ export function errorMessage(error: unknown): string {
     return 'Terlalu banyak percobaan, tunggu satu menit';
   }
   const message = (error.error as { message?: string | string[] } | null)?.message;
-  if (error.status >= 400 && error.status < 500 && message) {
+  // 503 dikirim server sendiri dengan penjelasan, mis. email belum diatur
+  const explained = (error.status >= 400 && error.status < 500) || error.status === 503;
+  if (explained && message) {
     return Array.isArray(message) ? 'Periksa kembali isian Anda' : message;
   }
   return 'Tidak bisa terhubung ke server';

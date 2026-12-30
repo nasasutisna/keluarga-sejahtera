@@ -16,12 +16,14 @@ import {
 } from '@ionic/angular';
 
 import { AccountService } from '../core/account.service';
+import type { Registration } from '../core/account.service';
 import { FinanceStore } from '../core/finance.store';
 import { ROLES, SessionStore, errorMessage, memberStatus } from '../core/session';
 import type { Role } from '../core/session';
 
 import { ForgotPasswordComponent } from './forgot-password.component';
 import { MemberFormComponent } from './member-form.component';
+import { VerifyEmailComponent } from './verify-email.component';
 
 type Field = 'name' | 'email' | 'password' | 'familyName' | 'inviteCode';
 
@@ -268,14 +270,17 @@ export class AccountComponent {
     const role = this.role();
     const family = this.join() ? { inviteCode } : { familyName, role };
     const loggingIn = !this.session() && this.mode() === 'login';
-    const ok = await this.run(() => {
+    const registration = { name, email: email.trim(), password, ...family };
+    const registering = !this.session() && !loggingIn;
+    let ok = await this.run(() => {
       if (this.session()) {
         return this.account.joinFamily(family);
       }
-      return loggingIn
-        ? this.account.login(email, password)
-        : this.account.register({ name, email, password, ...family });
+      return loggingIn ? this.account.login(email, password) : this.account.register(registration);
     });
+    if (ok && registering) {
+      ok = await this.verifyEmail(registration);
+    }
     if (!ok) {
       return;
     }
@@ -299,6 +304,18 @@ export class AccountComponent {
         await this.offerUpload();
       }
     }
+  }
+
+  /** true bila kodenya benar dan akun sudah dibuat */
+  private async verifyEmail(registration: Registration): Promise<boolean> {
+    const modal = await this.modals.create({
+      component: VerifyEmailComponent,
+      componentProps: { registration },
+      cssClass: 'sheet-modal',
+    });
+    await modal.present();
+    await modal.onDidDismiss();
+    return !!this.session();
   }
 
   async offerUpload(): Promise<void> {
