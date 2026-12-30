@@ -1,0 +1,71 @@
+/* Tema: hijau zamrud, aksen emas, latar krem */
+:root {
+  --ion-font-family: 'Plus Jakarta Sans', -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --ion-color-primary: #14524a;
+  --ion-color-primary-rgb: 20, 82, 74;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #12483f;
+  --ion-color-primary-tint: #2c635c;
+
+  --ion-color-success: #1f7a5a;
+  --ion-color-success-rgb: 31, 122, 90;
+  --ion-color-success-contrast: #ffffff;
+  --ion-color-success-contrast-rgb: 255, 255, 255;
+  --ion-color-success-shade: #1b6b4f;
+  --ion-color-success-tint: #35876b;
+
+  --ion-color-warning: #c08a2d;
+  --ion-color-warning-rgb: 192, 138, 45;
+  --ion-color-warning-shade: #a97928;
+  --ion-color-warning-tint: #c69642;
+
+  --ion-color-danger: #b4533f;
+  --ion-color-danger-rgb: 180, 83, 63;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-danger-shade: #9e4937;
+  --ion-color-danger-tint: #bc6452;
+
+  --app-gold: #d9b76e;
+  --app-background: #f6f3ec;
+  --app-surface: #ffffff;
+  --app-muted: #77756d;
+  --app-line: rgba(31, 41, 38, 0.08);
+  --app-shadow: 0 8px 24px rgba(31, 41, 38, 0.06);
+}
+
+:root,
+:root.md {
+  --ion-background-color: var(--app-background);
+  --ion-item-background: var(--app-surface);
+  --ion-card-background: var(--app-surface);
+  --ion-toolbar-background: var(--app-background);
+  --ion-tab-bar-background: var(--app-surface);
+}
+
+:root.ion-palette-dark,
+:root.ion-palette-dark.md {
+  --ion-color-primary: #6fc3b2;
+  --ion-color-primary-rgb: 111, 195, 178;
+  --ion-color-primary-contrast: #08201c;
+  --ion-color-primary-contrast-rgb: 8, 32, 28;
+  --ion-color-primary-shade: #62ac9d;
+  --ion-color-primary-tint: #7dc9ba;
+
+  --ion-color-success: #6cc79c;
+  --ion-color-success-rgb: 108, 199, 156;
+  --ion-color-success-shade: #5faf89;
+
+  --ion-color-danger: #e58e7a;
+  --ion-color-danger-rgb: 229, 142, 122;
+  --ion-color-danger-contrast: #2a0f08;
+  --ion-color-danger-shade: #ca7d6b;
+
+  --app-background: #0f1514;
+  --app-surface: #18201e;
+  --app-muted: #98a19d;
+  --app-line: rgba(255, 255, 255, 0.08);
+  --app-shadow: none;
+}

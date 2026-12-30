@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Keluarga Sejahtera">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22806f"/>
+      <stop offset="1" stop-color="#0a2a28"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <!-- rumah: keluarga -->
+  <path d="M256 92 424 232V388Q424 420 392 420H120Q88 420 88 388V232Z" fill="#fbf7ec" stroke="#fbf7ec" stroke-width="28" stroke-linejoin="round"/>
+  <!-- tunas berbentuk hati: kasih sayang yang tumbuh menjadi sejahtera -->
+  <path d="M256 320V390" stroke="#1c6b5e" stroke-width="24" stroke-linecap="round" fill="none"/>
+  <path d="M256 340C190 312 140 272 142 224C144 188 172 170 201 176C232 182 256 213 256 254Z" fill="#1c6b5e"/>
+  <path d="M256 340C322 312 372 272 370 224C368 188 340 170 311 176C280 182 256 213 256 254Z" fill="#dda63f"/>
+</svg>

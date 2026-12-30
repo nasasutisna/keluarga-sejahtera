@@ -1,0 +1,59 @@
+import { Component, inject } from '@angular/core';
+import { IonApp, IonRouterOutlet } from '@ionic/angular';
+import { addIcons } from 'ionicons';
+import {
+  add,
+  arrowDown,
+  arrowUp,
+  chevronBack,
+  chevronDown,
+  chevronForward,
+  close,
+  contrastOutline,
+  copyOutline,
+  downloadOutline,
+  ellipsisVertical,
+  home,
+  list,
+  logOutOutline,
+  pieChart,
+  pushOutline,
+  refreshOutline,
+  settings,
+  trashOutline,
+} from 'ionicons/icons';
+
+import { ThemeService } from './core/theme.service';
+
+@Component({
+  selector: 'app-root',
+  templateUrl: 'app.component.html',
+  imports: [IonApp, IonRouterOutlet],
+})
+export class AppComponent {
+  constructor() {
+    // Dibuat di awal supaya tema langsung diterapkan
+    inject(ThemeService);
+    addIcons({
+      add,
+      arrowDown,
+      arrowUp,
+      chevronBack,
+      chevronDown,
+      chevronForward,
+  close,
+      contrastOutline,
+      copyOutline,
+      downloadOutline,
+      ellipsisVertical,
+      home,
+      list,
+      logOutOutline,
+      pieChart,
+      pushOutline,
+      refreshOutline,
+      settings,
+      trashOutline,
+    });
+  }
+}

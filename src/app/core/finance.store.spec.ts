@@ -1,0 +1,140 @@
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+
+import { FinanceStore, STORAGE_KEY, parseData } from './finance.store';
+import { parseAmount, rupiah, shiftMonth } from './format';
+import type { Transaction } from './models';
+import { SessionStore, authInterceptor } from './session';
+
+const tx = (over: Partial<Transaction>): Transaction => ({
+  id: '1',
+  type: 'expense',
+  amount: 1000,
+  categoryId: 'makan',
+  date: '2026-03-10',
+  note: '',
+  ...over,
+});
+
+describe('FinanceStore', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(withInterceptors([authInterceptor])), provideHttpClientTesting()],
+    });
+  });
+
+  it('menghitung saldo, pemasukan, dan pengeluaran per bulan', async () => {
+    const store = TestBed.inject(FinanceStore);
+    await store.save(tx({ id: 'a', type: 'income', categoryId: 'gaji', amount: 5000, date: '2026-02-01' }));
+    await store.save(tx({ id: 'b', amount: 2000 }));
+    expect(store.month()).toBe('2026-03');
+    expect(store.income()).toBe(0);
+    expect(store.expense()).toBe(2000);
+    expect(store.balance()).toBe(3000);
+    expect(store.spentByCategory()).toEqual({ makan: 2000 });
+  });
+
+  it('mengubah, menghapus, dan menyimpan data', async () => {
+    const store = TestBed.inject(FinanceStore);
+    await store.save(tx({}));
+    await store.save(tx({ amount: 4000 }));
+    expect(store.transactions().length).toBe(1);
+    expect(parseData(localStorage.getItem(STORAGE_KEY)!).transactions[0].amount).toBe(4000);
+    await store.remove('1');
+    expect(store.transactions()).toEqual([]);
+  });
+
+  it('mode server tidak menyentuh data lokal, dan kembali lokal saat keluar', async () => {
+    const store = TestBed.inject(FinanceStore);
+    const sessions = TestBed.inject(SessionStore);
+    const http = TestBed.inject(HttpTestingController);
+    await store.save(tx({ id: 'lokal' }));
+    const saved = localStorage.getItem(STORAGE_KEY);
+
+    sessions.set({
+      token: 't',
+      user: { id: 'u', name: 'Ayah', email: 'a@x.id' },
+      family: { name: 'Kami', inviteCode: 'ABCDEFGH', ownerId: 'u', members: [] },
+    });
+    expect(store.transactions()).toEqual([]);
+    const removing = store.remove('lokal');
+    const request = http.expectOne('/api/v1/transactions/lokal');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer t');
+    request.flush('', { status: 401, statusText: 'Unauthorized' });
+    await expect(removing).rejects.toBeTruthy();
+
+    expect(sessions.session()).toBeNull();
+    expect(store.transactions().map((t) => t.id)).toEqual(['lokal']);
+    expect(localStorage.getItem(STORAGE_KEY)).toBe(saved);
+  });
+
+  it('memisahkan uang keluarga dan dompet pribadi', async () => {
+    const store = TestBed.inject(FinanceStore);
+    const sessions = TestBed.inject(SessionStore);
+    const http = TestBed.inject(HttpTestingController);
+    sessions.set({
+      token: 't',
+      user: { id: 'istri', name: 'Bunda', email: 'b@x.id' },
+      family: { name: 'Kami', inviteCode: 'ABCDEFGH', ownerId: 'suami', members: [{ id: 'istri', name: 'Bunda' }] },
+    });
+    TestBed.tick(); // jalankan sinkronisasi otomatis setelah login
+    http.match('/api/v1/me').forEach((r) => r.flush(sessions.session()));
+    await new Promise((resolve) => setTimeout(resolve));
+    http.match('/api/v1/data').forEach((r) =>
+      r.flush({
+        budgets: {},
+        transactions: [
+          tx({ id: 'j', categoryId: 'jatah', amount: 500, recipientId: 'istri', ownerId: '' }),
+          tx({ id: 'p', categoryId: 'jajan', amount: 200, ownerId: 'istri' }),
+        ],
+      }),
+    );
+    await new Promise((resolve) => setTimeout(resolve));
+    store.month.set('2026-03');
+
+    expect(store.expense()).toBe(500);
+    expect(store.income()).toBe(0);
+    store.selectWallet('istri');
+    expect(store.income()).toBe(500);
+    expect(store.expense()).toBe(200);
+    expect(store.balance()).toBe(300);
+    expect(store.familySpent()).toEqual({ jatah: 500 });
+  });
+
+  it('akun anak hanya punya dompet sendiri', () => {
+    const store = TestBed.inject(FinanceStore);
+    TestBed.inject(SessionStore).set({
+      token: 't',
+      user: { id: 'anak', name: 'Adik', email: 'c@x.id' },
+      family: { name: 'Kami', access: false, inviteCode: '', ownerId: 'suami', members: [] },
+    });
+    expect(store.wallets().map((w) => w.id)).toEqual(['anak']);
+    store.selectWallet('');
+    expect(store.wallet()).toBe('anak');
+  });
+
+  it('menolak file yang tidak valid', () => {
+    expect(() => parseData('{}')).toThrow();
+    const bad = { transactions: [tx({ amount: -5 })], budgets: {} };
+    expect(() => parseData(JSON.stringify(bad))).toThrow();
+  });
+
+  it('cadangan dengan kategori keluarga tetap bisa dibaca', () => {
+    const data = {
+      categories: [{ id: 'k-1', name: 'Kurban', icon: '🐐' }],
+      transactions: [tx({ categoryId: 'k-1' })],
+      budgets: {},
+    };
+    expect(parseData(JSON.stringify(data))).toEqual(data);
+    expect(() => parseData(JSON.stringify({ ...data, categories: [] }))).toThrow();
+  });
+
+  it('memformat rupiah dan bulan', () => {
+    expect(rupiah(-1500000)).toBe('-Rp 1.500.000');
+    expect(parseAmount('Rp 25.000')).toBe(25000);
+    expect(shiftMonth('2026-12', 1)).toBe('2027-01');
+  });
+});

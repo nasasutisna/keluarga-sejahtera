@@ -1,0 +1,96 @@
+/* Tampilan desktop. Di bawah 992px tampilan mobile tidak berubah. */
+
+/* Dialog di tengah layar, bukan selebar layar */
+@media (min-width: 768px) and (min-height: 600px) {
+  ion-modal {
+    --width: 560px;
+    --height: min(780px, 90vh);
+    --border-radius: 24px;
+  }
+  ion-modal.sheet-modal { --width: 440px; --height: auto; --border-radius: 28px; align-items: center; }
+  ion-toast { --max-width: 440px; }
+}
+
+@media (hover: hover) {
+  .actions button, .wallets button, .categories button { cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s; }
+  .actions button:hover, .wallets button:hover, .categories button:hover { border-color: var(--ion-color-primary); }
+  .actions button:hover { transform: translateY(-1px); }
+  a.status:hover { text-decoration: underline; }
+}
+
+@media (min-width: 992px) {
+  :root { --app-page: 1120px; }
+
+  /* Navigasi menjadi sidebar kiri */
+  app-tabs ion-tabs.shell { flex-direction: row; }
+  app-tabs ion-tab-bar {
+    order: -1; flex: none; flex-direction: column; justify-content: flex-start; align-items: stretch; gap: 4px;
+    width: 248px; height: 100%; padding: 24px 16px;
+    border-top: 0; border-inline-end: 1px solid var(--app-line); contain: content;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; padding: 0 8px 28px; text-align: start; }
+  .brand strong, .brand small { display: block; line-height: 1.3; }
+  .brand strong { font-size: 1rem; }
+  .brand small { color: var(--app-muted); font-size: 0.8rem; }
+  .brand-mark { width: 42px; height: 42px; }
+  /* Logo sudah ada di sidebar */
+  .title-brand img { display: none; }
+  app-tabs ion-tab-button {
+    flex: none; width: 100%; max-width: none; height: 48px; border-radius: 12px; overflow: hidden; --background: transparent;
+    cursor: pointer;
+  }
+  app-tabs ion-tab-button::part(native) { flex-direction: row; justify-content: flex-start; padding: 0 14px; }
+  app-tabs ion-tab-button ion-icon { margin: 0; font-size: 1.25rem; }
+  app-tabs ion-tab-button ion-label { margin: 0; margin-inline-start: 14px; font-size: 0.9rem; }
+  app-tabs ion-tab-button.tab-selected { --background: rgba(var(--ion-color-primary-rgb), 0.1); }
+  app-tabs ion-tab-button:hover:not(.tab-selected) { --background: rgba(var(--ion-color-primary-rgb), 0.05); }
+
+  /* Lebar konten dan judul halaman sejajar */
+  .page { max-width: var(--app-page); padding-bottom: 40px; }
+  a.status { margin-inline: 16px; }
+  .history { padding-bottom: 104px; }
+  app-tabs ion-header ion-toolbar {
+    --min-height: 88px;
+    padding-inline: max(0px, calc((100% - var(--app-page)) / 2 - 4px));
+  }
+  app-tabs ion-title { font-size: 1.75rem; }
+
+  /* Baris filter: dompet di kiri, bulan di kanan */
+  .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 16px 20px; }
+  .filters .wallets, .filters .month, .filters ion-segment { margin: 0; }
+  .filters .month { min-width: 260px; }
+  .filters app-month-switcher { margin-inline-start: auto; order: 1; }
+  .filters ion-segment { width: 320px; }
+
+  /* Beranda dua kolom */
+  .dashboard { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 8px; align-items: start; }
+  .dashboard .hero { padding: 32px; }
+  .dashboard .hero h1 { font-size: clamp(2rem, 3vw, 2.75rem); white-space: nowrap; }
+  .recent > .section { margin-top: 0; }
+
+  /* Laptop kecil: beri kolom saldo ruang lebih */
+  @media (max-width: 1199px) {
+    .dashboard { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  /* Anggaran sebagai grid kartu */
+  .budget app-month-switcher { display: block; width: 292px; margin-inline-start: auto; }
+  .budget > ion-list.list-md.list-inset {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px;
+    background: transparent; border: 0; border-radius: 0; box-shadow: none; overflow: visible;
+  }
+  .budget ion-item {
+    --border-width: 0; --inner-border-width: 0; --padding-top: 8px; --padding-bottom: 8px;
+    border: 1px solid var(--app-line); border-radius: 18px; overflow: hidden; box-shadow: var(--app-shadow);
+  }
+
+  .allowances { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; margin: 0 16px 16px; }
+  .allowances ion-card { margin: 0; }
+
+  /* Pengaturan: akun di kiri, data di kanan */
+  .settings { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 8px; align-items: start; }
+  .settings app-account { display: block; }
+
+  /* Tombol catat tetap di tepi konten */
+  app-history ion-fab.fab-horizontal-end { inset-inline-end: max(32px, calc((100% - var(--app-page)) / 2 + 32px)); bottom: 32px; }
+}
