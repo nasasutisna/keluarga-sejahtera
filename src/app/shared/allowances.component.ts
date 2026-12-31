@@ -28,7 +28,7 @@ import { SessionStore, errorMessage, memberStatus } from '../core/session';
                   <h3>{{ row.name }}</h3>
                   <p>{{ row.status }}</p>
                 </div>
-                @if (store.isHead()) {
+                @if (store.isHead() && !store.expired()) {
                   <ion-button
                     fill="clear"
                     size="small"
@@ -51,7 +51,7 @@ import { SessionStore, errorMessage, memberStatus } from '../core/session';
                   </dd>
                 </div>
               </dl>
-              @if (store.isHead() && row.amount && !row.given) {
+              @if (store.isHead() && !store.expired() && row.amount && !row.given) {
                 <ion-button expand="block" [disabled]="busy()" (click)="give(row.id)">
                   Berikan {{ rupiah(row.amount) }}
                 </ion-button>

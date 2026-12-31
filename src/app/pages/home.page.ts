@@ -5,9 +5,11 @@ import { IonCard, IonCardContent, IonContent, IonHeader, IonIcon, IonTitle, IonT
 import { FinanceStore } from '../core/finance.store';
 import { rupiah } from '../core/format';
 import { SessionStore, memberStatus } from '../core/session';
+import { InstallBannerComponent } from '../shared/install-banner.component';
 import { MonthSwitcherComponent } from '../shared/month-switcher.component';
 import { TransactionListComponent } from '../shared/transaction-list.component';
 import { TransactionService } from '../shared/transaction.service';
+import { TrendChartComponent } from '../shared/trend-chart.component';
 import { WalletSwitcherComponent } from '../shared/wallet-switcher.component';
 
 @Component({
@@ -21,6 +23,8 @@ import { WalletSwitcherComponent } from '../shared/wallet-switcher.component';
     IonCardContent,
     IonIcon,
     RouterLink,
+    InstallBannerComponent,
+    TrendChartComponent,
     WalletSwitcherComponent,
     MonthSwitcherComponent,
     TransactionListComponent,
@@ -39,6 +43,7 @@ import { WalletSwitcherComponent } from '../shared/wallet-switcher.component';
 
     <ion-content>
       <div class="page">
+        <app-install-banner />
         @if (sessions.session(); as session) {
           <a class="greeting" routerLink="/pengaturan/profil">
             <span class="avatar" aria-hidden="true">
@@ -61,6 +66,12 @@ import { WalletSwitcherComponent } from '../shared/wallet-switcher.component';
           <a class="status" routerLink="/pengaturan">
             Tersimpan di perangkat ini · masuk untuk berbagi dengan keluarga
           </a>
+        }
+        @if (store.pendingCount(); as count) {
+          <a class="status" routerLink="/riwayat">{{ count }} catatan tersimpan di perangkat, belum terkirim</a>
+        }
+        @if (store.expired()) {
+          <a class="status error" routerLink="/pengaturan">Langganan habis · data hanya bisa dilihat. Perpanjang</a>
         }
         <div class="filters">
           <app-wallet-switcher />
@@ -95,7 +106,7 @@ import { WalletSwitcherComponent } from '../shared/wallet-switcher.component';
                   Uang Keluar
                 </button>
               </div>
-            } @else {
+            } @else if (!store.expired()) {
               <p class="hint ion-padding-horizontal ion-text-center">Dompet anggota lain hanya bisa dilihat.</p>
             }
 
@@ -104,6 +115,8 @@ import { WalletSwitcherComponent } from '../shared/wallet-switcher.component';
                 Dompet pribadi: hanya pemilik dan kepala keluarga yang bisa melihat.
               </p>
             }
+
+            <app-trend-chart />
 
             @if (top().length) {
               <h2 class="section">Paling banyak dipakai</h2>

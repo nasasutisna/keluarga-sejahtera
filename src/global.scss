@@ -140,9 +140,33 @@ ion-fab-button { --border-radius: 18px; }
 .empty { margin: 0 16px; padding: 32px 16px; border: 1px dashed var(--app-line); border-radius: 20px; color: var(--app-muted); line-height: 1.6; }
 .hint { color: var(--app-muted); font-size: 0.85rem; line-height: 1.5; }
 
+/* Grafik pemasukan & pengeluaran bulanan */
+.trend-chart ion-card-content { padding: 16px 18px 12px; color: var(--ion-text-color, #000); }
+.trend-chart ion-card-content p { margin: 0; font-size: 0.76rem; line-height: 1.45; }
+.trend-chart p.month-name, .trend-chart p.change { color: var(--app-muted); }
+.trend-chart .series { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+.trend-chart .series strong { display: block; margin: 2px 0; font-size: 1.1rem; font-weight: 700; }
+.trend-chart .key { display: inline-block; width: 10px; height: 10px; margin-inline-end: 6px; border-radius: 3px; }
+.trend-chart .income-fill { background: var(--app-chart-income); }
+.trend-chart .expense-fill { background: var(--app-chart-expense); }
+.trend-chart .net { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--app-line); font-weight: 600; }
+.trend-chart .bars { display: grid; grid-template-columns: repeat(6, 1fr); margin-top: 14px; }
+.trend-chart button {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 0; border: 0;
+  border-radius: 8px; background: transparent; color: var(--app-muted); font: inherit; font-size: 0.72rem; cursor: pointer;
+}
+.trend-chart .plot {
+  display: flex; align-items: flex-end; justify-content: center; gap: 2px; width: 100%; height: 130px;
+  border-bottom: 1px solid var(--app-line);
+}
+.trend-chart .bar { width: 40%; max-width: 18px; border-radius: 4px 4px 0 0; opacity: 0.5; }
+.trend-chart button.active { color: var(--ion-text-color, #000); font-weight: 700; }
+.trend-chart button.active .bar { opacity: 1; }
+
 /* Form catat */
 .amount-box { margin-bottom: 20px; padding: 16px; border-radius: 20px; background: var(--app-surface); border: 1px solid var(--app-line); text-align: center; }
 .amount { text-align: center; }
+ion-button.scan { margin: 0 0 16px; }
 .amount-box.income .amount { color: var(--ion-color-success); }
 .amount-box.expense .amount { color: var(--ion-color-danger); }
 .categories { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; margin-bottom: 20px; }
@@ -170,6 +194,26 @@ ion-toast { --border-radius: 14px; }
 .greeting strong { font-size: 1rem; font-weight: 700; }
 .greeting small { margin-top: 2px; color: var(--app-muted); font-size: 0.78rem; }
 .greeting ion-icon { flex: none; margin-inline-start: 8px; color: var(--app-muted); }
+
+/* Banner pasang aplikasi (PWA) */
+.install {
+  margin: 4px 16px 14px; padding: 12px 14px; border: 1px solid rgba(var(--ion-color-primary-rgb), 0.3); border-radius: 18px;
+  background: rgba(var(--ion-color-primary-rgb), 0.08); font-size: 0.85rem; line-height: 1.5;
+}
+.install-bar { display: flex; align-items: center; gap: 10px; }
+.install-bar img { flex: none; width: 40px; height: 40px; border-radius: 10px; }
+.install-bar .text { flex: 1; min-width: 0; line-height: 1.35; }
+.install-bar strong, .install-bar small { display: block; }
+.install-bar small { color: var(--app-muted); font-size: 0.75rem; }
+.install-bar ion-button { flex: none; margin: 0; }
+.install .dismiss {
+  display: grid; place-items: center; flex: none; width: 36px; height: 36px; margin-inline-end: -8px; padding: 0; border: 0;
+  background: transparent; color: var(--app-muted); font-size: 1.2rem; cursor: pointer;
+}
+.install ol { margin: 12px 0 8px; padding-inline-start: 20px; }
+.install ol ion-icon { vertical-align: -2px; font-size: 1.05rem; }
+.install p { margin: 4px 0 0; color: var(--app-muted); font-size: 0.78rem; }
+.install p.warn { color: var(--ion-color-danger); font-weight: 600; }
 
 /* Akun & status */
 .status { display: block; margin: 0 20px 8px; color: var(--app-muted); font-size: 0.75rem; text-decoration: none; }
@@ -270,5 +314,6 @@ ion-list.transactions.list-md.list-inset { padding-block: 4px 8px; }
 .transactions .day:not(:first-child) { margin-top: 6px; border-top: 1px solid var(--app-line); }
 .transactions h4 { margin: 0; font-size: 0.92rem; font-weight: 600; line-height: 1.35; }
 .transactions ion-label p { margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.transactions ion-label p.pending { color: var(--ion-color-primary); font-weight: 600; }
 .transactions ion-note[slot='end'] { margin-inline-start: 10px; white-space: nowrap; }
 .transactions .emoji { width: 40px; height: 40px; margin-inline-end: 12px; border-radius: 12px; font-size: 1.2rem; }

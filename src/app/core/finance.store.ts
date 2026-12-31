@@ -1,6 +1,6 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 
@@ -8,12 +8,17 @@ import { AccountService, isForbidden } from './account.service';
 import { shiftMonth, toDateString } from './format';
 import { ALLOWANCE, allCategories } from './models';
 import type { Budgets, Category, CustomCategory, FinanceData, Transaction } from './models';
-import { SessionStore, errorMessage } from './session';
+import { Outbox } from './outbox';
+import type { OutboxEntry } from './outbox';
+import { SessionStore, errorMessage, isUnreachable } from './session';
 
 export const STORAGE_KEY = 'keuangan-keluarga:v1';
 
 /** Seberapa sering mengambil catatan anggota keluarga lain */
 const SYNC_MS = 20_000;
+
+/** Sinyal buruk: lewat dari ini catatan baru disimpan dulu di perangkat */
+const SEND_TIMEOUT_MS = 10_000;
 
 const emptyData = (): FinanceData => ({ transactions: [], budgets: {} });
 
@@ -58,6 +63,7 @@ export class FinanceStore {
   private readonly http = inject(HttpClient);
   private readonly sessions = inject(SessionStore);
   private readonly account = inject(AccountService);
+  private readonly outbox = inject(Outbox);
   private readonly api = environment.apiUrl;
 
   /** Data di perangkat (mode tanpa login) */
@@ -65,18 +71,43 @@ export class FinanceStore {
   /** Data server, ditandai token pemiliknya. Tidak pernah ditulis ke perangkat. */
   private readonly remoteData = signal<{ token: string; data: FinanceData } | null>(null);
   private requestNumber = 0;
+  private flushing: Promise<void> | null = null;
 
   readonly cloud = this.sessions.cloud;
   readonly syncError = signal('');
   readonly localCount = computed(() => this.localData().transactions.length);
 
-  private readonly data = computed(() => {
-    if (!this.cloud()) {
-      return this.localData();
-    }
+  private readonly remote = computed(() => {
     const remote = this.remoteData();
     return remote && remote.token === this.sessions.token() ? remote.data : emptyData();
   });
+
+  /** Data server ditambah catatan yang belum terkirim */
+  private readonly data = computed((): FinanceData => {
+    if (!this.cloud()) {
+      return this.localData();
+    }
+    const remote = this.remote();
+    const pending = this.outbox.entries();
+    if (!pending.length) {
+      return remote;
+    }
+    const ids = new Set(pending.map((e) => e.transaction.id));
+    const categories = [...(remote.categories ?? [])];
+    for (const { category } of pending) {
+      if (category && !categories.some((c) => c.id === category.id)) {
+        categories.push(category);
+      }
+    }
+    return {
+      ...remote,
+      categories,
+      transactions: [...pending.map((e) => e.transaction), ...remote.transactions.filter((t) => !ids.has(t.id))],
+    };
+  });
+
+  /** Jumlah catatan yang menunggu dikirim ke server */
+  readonly pendingCount = computed(() => this.outbox.entries().length);
 
   /** Bulan yang sedang dilihat, format YYYY-MM */
   readonly month = signal(toDateString(new Date()).slice(0, 7));
@@ -87,9 +118,15 @@ export class FinanceStore {
   /** false untuk anak / anggota yang statusnya belum ditetapkan */
   readonly familyAccess = computed(() => !this.cloud() || this.sessions.session()?.family?.access !== false);
 
+  readonly subscription = computed(() => this.sessions.session()?.family?.subscription);
+  /** Langganan habis = data keluarga hanya bisa dibaca. Mode lokal selalu gratis. */
+  readonly expired = computed(() => this.subscription()?.active === false);
+
   /** Menambah kategori: hanya kepala keluarga atau istri */
   readonly canAddCategory = computed(
-    () => this.isHead() || this.sessions.session()?.family?.members.find((m) => m.id === this.me())?.role === 'istri',
+    () =>
+      !this.expired() &&
+      (this.isHead() || this.sessions.session()?.family?.members.find((m) => m.id === this.me())?.role === 'istri'),
   );
 
   /** Dompet yang bisa dilihat: keluarga, milik sendiri, dan (kepala keluarga) milik anggota */
@@ -113,7 +150,7 @@ export class FinanceStore {
     }
     return this.wallets().some((w) => w.id === this.selectedWallet()) ? this.selectedWallet() : '';
   });
-  readonly canWrite = computed(() => !this.wallet() || this.wallet() === this.me());
+  readonly canWrite = computed(() => !this.expired() && (!this.wallet() || this.wallet() === this.me()));
 
   private readonly familyTransactions = computed(() => this.data().transactions.filter((t) => !t.ownerId));
 
@@ -141,6 +178,21 @@ export class FinanceStore {
 
   readonly income = computed(() => this.total(this.monthTransactions(), 'income'));
   readonly expense = computed(() => this.total(this.monthTransactions(), 'expense'));
+
+  /** Pemasukan dan pengeluaran 6 bulan sampai bulan yang dilihat */
+  readonly monthlyTrend = computed(() => {
+    const transactions = this.transactions();
+    // Satu bulan ekstra di depan sebagai pembanding batang pertama
+    const months = Array.from({ length: 7 }, (_, i) => shiftMonth(this.month(), i - 6)).map((month) => {
+      const list = transactions.filter((t) => t.date.startsWith(month));
+      return { month, income: this.total(list, 'income'), expense: this.total(list, 'expense') };
+    });
+    return months.slice(1).map((m, i) => ({
+      ...m,
+      incomeChange: m.income - months[i].income,
+      expenseChange: m.expense - months[i].expense,
+    }));
+  });
 
   /** Sisa uang dari semua catatan sampai akhir bulan yang dilihat */
   readonly balance = computed(() => {
@@ -182,6 +234,7 @@ export class FinanceStore {
       }
     };
     document.addEventListener('visibilitychange', sync);
+    window.addEventListener('online', sync);
     setInterval(sync, SYNC_MS);
   }
 
@@ -235,6 +288,7 @@ export class FinanceStore {
       if (!this.cloud()) {
         return;
       }
+      await this.flush();
       const data = await firstValueFrom(this.http.get<FinanceData>(`${this.api}/data`));
       // Hanya pakai balasan paling baru
       if (number === this.requestNumber) {
@@ -250,12 +304,15 @@ export class FinanceStore {
     }
   }
 
-  /** Tambah baru, atau ubah bila id sudah ada */
+  /** undefined = sudah di server */
+  pending(id: string): OutboxEntry | undefined {
+    return this.cloud() ? this.outbox.find(id) : undefined;
+  }
+
+  /** Tambah baru, atau ubah bila id sudah ada. Catatan baru masuk antrean bila server tidak terjangkau. */
   async save(transaction: Transaction): Promise<void> {
     if (this.cloud()) {
-      const { id, type, amount, categoryId, date, note, ownerId, recipientId } = transaction;
-      const body = { type, amount, categoryId, date, note, ownerId: ownerId ?? '', recipientId };
-      await this.send(this.http.put(`${this.api}/transactions/${id}`, body));
+      await this.saveRemote(transaction);
     } else {
       const others = this.localData().transactions.filter((t) => t.id !== transaction.id);
       this.commit({ ...this.localData(), transactions: [transaction, ...others] });
@@ -265,7 +322,21 @@ export class FinanceStore {
 
   async remove(id: string): Promise<void> {
     if (this.cloud()) {
-      await this.send(this.http.delete(`${this.api}/transactions/${id}`));
+      const entry = this.outbox.find(id);
+      const onServer = this.remote().transactions.some((t) => t.id === id);
+      if (entry) {
+        this.outbox.remove(entry);
+        // Mungkin sedang dikirim; hapus di server harus terjadi sesudahnya
+        await this.flushing;
+      }
+      try {
+        await this.send(this.http.delete(`${this.api}/transactions/${id}`));
+      } catch (error) {
+        // Belum pernah terkirim: cukup dihapus dari perangkat
+        if (!entry || onServer || !isUnreachable(error)) {
+          throw error;
+        }
+      }
       return;
     }
     const transactions = this.localData().transactions.filter((t) => t.id !== id);
@@ -326,6 +397,85 @@ export class FinanceStore {
   /** Hanya menghapus data di perangkat, tidak pernah data keluarga */
   clear(): void {
     this.commit(emptyData());
+  }
+
+  private async saveRemote(transaction: Transaction): Promise<void> {
+    const { id, categoryId, recipientId } = transaction;
+    const members = this.sessions.session()?.family?.members;
+    const entry: OutboxEntry = {
+      scope: this.outbox.scope(),
+      transaction: { ...transaction, recipientName: members?.find((m) => m.id === recipientId)?.name },
+      category: this.data().categories?.find((c) => c.id === categoryId),
+    };
+    const queued = !!this.outbox.find(id);
+    // Mengubah catatan yang sudah di server tidak diantrekan: bisa menimpa perubahan anggota lain
+    const isNew = queued || !this.remote().transactions.some((t) => t.id === id);
+    if (queued) {
+      // Perbarui antrean dulu agar versi lama tidak terkirim belakangan
+      this.outbox.put(entry);
+      await this.flushing;
+    }
+    try {
+      await this.put(entry.transaction);
+    } catch (error) {
+      if (!isNew || !isUnreachable(error)) {
+        throw error;
+      }
+      this.outbox.put(entry);
+      return;
+    }
+    if (queued) {
+      this.outbox.settle(entry);
+    }
+    await this.refresh();
+  }
+
+  private async put(transaction: Transaction): Promise<void> {
+    const { id, type, amount, categoryId, date, note, ownerId, recipientId } = transaction;
+    const body = { type, amount, categoryId, date, note, ownerId: ownerId ?? '', recipientId };
+    const token = this.sessions.token();
+    await firstValueFrom(this.http.put(`${this.api}/transactions/${id}`, body).pipe(timeout(SEND_TIMEOUT_MS)));
+    // Langsung tampil sebagai data server, tanpa menunggu pengambilan data berikutnya
+    if (token && token === this.sessions.token()) {
+      const data = this.remote();
+      const old = data.transactions.find((t) => t.id === id);
+      const others = data.transactions.filter((t) => t.id !== id);
+      this.remoteData.set({ token, data: { ...data, transactions: [{ ...old, ...transaction }, ...others] } });
+    }
+  }
+
+  /** Kirim antrean satu per satu. Aman diulang karena id catatan tetap. */
+  private flush(): Promise<void> {
+    this.flushing ??= this.sendPending().finally(() => (this.flushing = null));
+    return this.flushing;
+  }
+
+  private async sendPending(): Promise<void> {
+    const token = this.sessions.token();
+    if (this.expired()) {
+      return;
+    }
+    for (const { transaction } of this.outbox.entries()) {
+      // Ambil versi terbaru: bisa saja diubah / dihapus selagi yang lain dikirim
+      const entry = this.outbox.find(transaction.id);
+      if (this.sessions.token() !== token) {
+        return;
+      }
+      if (!entry) {
+        continue;
+      }
+      try {
+        await this.put(entry.transaction);
+        this.outbox.settle(entry);
+      } catch (error) {
+        const status = error instanceof HttpErrorResponse ? error.status : 0;
+        if (isUnreachable(error) || status === 401 || status === 429) {
+          throw error;
+        }
+        // Ditolak server: tandai, dan jangan menahan catatan lain
+        this.outbox.settle(entry, errorMessage(error));
+      }
+    }
   }
 
   private async send(request: ReturnType<HttpClient['get']>): Promise<void> {

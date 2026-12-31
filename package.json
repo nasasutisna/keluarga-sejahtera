@@ -33,8 +33,10 @@
     "@capacitor/status-bar": "9.0.4",
     "@fontsource/plus-jakarta-sans": "^6.0.1",
     "@ionic/angular": "^9.0.0",
+    "@tesseract.js-data/ind": "^1.0.0",
     "ionicons": "^8.1.0",
     "rxjs": "~7.8.0",
+    "tesseract.js": "^7.0.0",
     "tslib": "^2.3.0"
   },
   "devDependencies": {

@@ -20,9 +20,11 @@ import {
   pushOutline,
   refreshOutline,
   settings,
+  shareOutline,
   trashOutline,
 } from 'ionicons/icons';
 
+import { InstallService } from './core/install.service';
 import { ThemeService } from './core/theme.service';
 
 @Component({
@@ -34,6 +36,8 @@ export class AppComponent {
   constructor() {
     // Dibuat di awal supaya tema langsung diterapkan
     inject(ThemeService);
+    // Tawaran pasang dari browser bisa datang sebelum Beranda selesai dimuat
+    inject(InstallService);
     addIcons({
       add,
       arrowDown,
@@ -41,7 +45,7 @@ export class AppComponent {
       chevronBack,
       chevronDown,
       chevronForward,
-  close,
+      close,
       contrastOutline,
       copyOutline,
       downloadOutline,
@@ -53,6 +57,7 @@ export class AppComponent {
       pushOutline,
       refreshOutline,
       settings,
+      shareOutline,
       trashOutline,
     });
   }

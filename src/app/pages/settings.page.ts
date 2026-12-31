@@ -20,11 +20,13 @@ import { errorMessage } from '../core/session';
 import { ThemeService } from '../core/theme.service';
 import type { Theme } from '../core/theme.service';
 import { AccountComponent } from '../shared/account.component';
+import { SubscriptionComponent } from '../shared/subscription.component';
 
 @Component({
   selector: 'app-settings',
   imports: [
     AccountComponent,
+    SubscriptionComponent,
     IonHeader,
     IonToolbar,
     IonTitle,
@@ -48,6 +50,8 @@ import { AccountComponent } from '../shared/account.component';
         <app-account />
 
         <section>
+          <app-subscription />
+
           <h2 class="section">Tampilan</h2>
           <ion-list [inset]="true">
             <ion-item>
@@ -69,7 +73,7 @@ import { AccountComponent } from '../shared/account.component';
                 <p>Unduh semua catatan sebagai file</p>
               </ion-label>
             </ion-item>
-            @if (store.familyAccess()) {
+            @if (store.familyAccess() && !store.expired()) {
               <ion-item button (click)="file.click()">
                 <ion-icon slot="start" name="push-outline" aria-hidden="true"></ion-icon>
                 <ion-label>

@@ -23,6 +23,9 @@ import { TransactionService } from './transaction.service';
               @if (detail(t); as text) {
                 <p>{{ text }}</p>
               }
+              @if (store.pending(t.id); as entry) {
+                <p class="pending">{{ entry.error ? 'Gagal dikirim · ' + entry.error : 'Menunggu koneksi' }}</p>
+              }
             </ion-label>
             <ion-note slot="end" [class]="t.type">
               {{ t.type === 'income' ? '+' : '-' }} {{ rupiah(t.amount) }}
@@ -49,7 +52,7 @@ export class TransactionListComponent {
     return groups;
   });
   private readonly transactions = inject(TransactionService);
-  private readonly store = inject(FinanceStore);
+  readonly store = inject(FinanceStore);
   readonly rupiah = rupiah;
   readonly day = dayLabel;
   readonly category = (t: Transaction): Category | undefined => this.store.findCategory(t.categoryId);
@@ -62,7 +65,9 @@ export class TransactionListComponent {
   }
 
   detail(t: Transaction): string {
-    return [t.note, t.authorName && `oleh ${t.authorName}`].filter(Boolean).join(' · ');
+    // Rincian panjang cukup baris pertamanya; lengkapnya terlihat saat dibuka
+    const [first, ...rest] = t.note.split('\n');
+    return [rest.length ? `${first} …` : first, t.authorName && `oleh ${t.authorName}`].filter(Boolean).join(' · ');
   }
 
   editable(t: Transaction): boolean {

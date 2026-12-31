@@ -63,7 +63,11 @@ import { MonthSwitcherComponent } from '../shared/month-switcher.component';
             }
           </div>
           <p class="hint ion-padding-horizontal">
-            Ketuk kategori untuk mengatur batas belanja. Batas berlaku untuk setiap bulan.
+            @if (store.expired()) {
+              Langganan habis, batas belanja hanya bisa dilihat.
+            } @else {
+              Ketuk kategori untuk mengatur batas belanja. Batas berlaku untuk setiap bulan.
+            }
             @if (!store.cloud()) {
               Masuk dengan akun keluarga untuk menambah kategori sendiri.
             }
@@ -71,7 +75,7 @@ import { MonthSwitcherComponent } from '../shared/month-switcher.component';
 
           <ion-list [inset]="true">
             @for (row of rows(); track row.category.id) {
-              <ion-item button [detail]="false" (click)="edit(row.category)">
+              <ion-item [button]="!store.expired()" [detail]="false" (click)="edit(row.category)">
                 <span class="emoji" slot="start">{{ row.category.icon }}</span>
                 <ion-label>
                   <h3>{{ row.category.name }}</h3>
@@ -126,6 +130,9 @@ export class BudgetPage {
   }
 
   async edit(category: Category): Promise<void> {
+    if (this.store.expired()) {
+      return;
+    }
     const alert = await this.alerts.create({
       header: `${category.icon} ${category.name}`,
       message: 'Batas per bulan (Rp). Kosongkan untuk menghapus.',

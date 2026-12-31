@@ -171,7 +171,7 @@ type Field = 'name' | 'email' | 'password' | 'familyName' | 'inviteCode';
     }
 
     @if (session()?.family; as family) {
-      @if (store.familyAccess() && store.localCount()) {
+      @if (store.familyAccess() && !store.expired() && store.localCount()) {
         <div class="ion-padding-horizontal ion-padding-bottom">
           <ion-button expand="block" [disabled]="busy()" (click)="offerUpload()">
             Unggah {{ store.localCount() }} catatan dari perangkat ini
@@ -285,7 +285,7 @@ export class AccountComponent {
       return;
     }
     this.fields = {};
-    if (this.store.cloud() && this.store.familyAccess() && this.store.localCount()) {
+    if (this.store.cloud() && this.store.familyAccess() && !this.store.expired() && this.store.localCount()) {
       await this.offerUpload();
     }
   }
@@ -300,7 +300,7 @@ export class AccountComponent {
     await modal.onDidDismiss();
     if (this.session()) {
       this.fields = {};
-      if (this.store.cloud() && this.store.familyAccess() && this.store.localCount()) {
+      if (this.store.cloud() && this.store.familyAccess() && !this.store.expired() && this.store.localCount()) {
         await this.offerUpload();
       }
     }

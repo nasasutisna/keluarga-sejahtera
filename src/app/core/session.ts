@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import type { HttpInterceptorFn } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { catchError, throwError } from 'rxjs';
+import { TimeoutError, catchError, throwError } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 
@@ -23,6 +23,15 @@ export function memberStatus(member: { id: string; role?: Role | null }, headId:
   return [head, role].filter(Boolean).join(' · ') || 'Status belum diatur';
 }
 
+export interface Subscription {
+  /** ISO; batas masa aktif */
+  activeUntil: string;
+  /** Habis = data keluarga hanya bisa dibaca */
+  active: boolean;
+  trial: boolean;
+  price: number;
+}
+
 export interface Profile {
   user: { id: string; name: string; email: string; photo?: string | null };
   family: {
@@ -31,6 +40,7 @@ export interface Profile {
     access?: boolean;
     inviteCode: string;
     ownerId: string;
+    subscription?: Subscription;
     members: { id: string; name: string; role?: Role | null; photo?: string | null }[];
   } | null;
 }
@@ -80,7 +90,20 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   );
 };
 
+/** Permintaan tidak sampai ke server aplikasi: tanpa jaringan, terlalu lama, atau dijawab proxy / portal Wi-Fi */
+export function isUnreachable(error: unknown): boolean {
+  if (!(error instanceof HttpErrorResponse)) {
+    return error instanceof TimeoutError;
+  }
+  // Error dari server aplikasi selalu berisi message
+  const fromServer = !!(error.error as { message?: unknown } | null)?.message;
+  return error.status < 400 || (error.status >= 500 && !fromServer);
+}
+
 export function errorMessage(error: unknown): string {
+  if (isUnreachable(error)) {
+    return 'Tidak bisa terhubung ke server';
+  }
   if (!(error instanceof HttpErrorResponse)) {
     return 'Gagal menyimpan, penyimpanan perangkat penuh/diblokir';
   }

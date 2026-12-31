@@ -93,6 +93,20 @@ export class AccountService {
     }
   }
 
+  /** Membalas alamat halaman pembayaran Midtrans */
+  async checkout(): Promise<string> {
+    const request = this.http.post<{ redirectUrl: string }>(`${this.api}/billing/checkout`, {});
+    return (await firstValueFrom(request)).redirectUrl;
+  }
+
+  /** Minta server mengecek pembayaran ke Midtrans; true bila tagihan terakhir lunas */
+  async syncPayment(): Promise<boolean> {
+    const request = this.http.post<{ status: string | null }>(`${this.api}/billing/sync`, {});
+    const { status } = await firstValueFrom(request);
+    await this.refresh();
+    return status === 'paid';
+  }
+
   private async update(request: ReturnType<HttpClient['get']>): Promise<void> {
     const token = this.sessions.token();
     const profile = (await firstValueFrom(request)) as Profile;
