@@ -1,8 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import {
-  AlertController,
   ModalController,
-  ToastController,
   IonButton,
   IonIcon,
   IonContent,
@@ -16,11 +14,12 @@ import {
 } from '@ionic/angular';
 
 import { FinanceStore } from '../core/finance.store';
-import { formatAmount, parseAmount, rupiah } from '../core/format';
+import { monthLabel, rupiah } from '../core/format';
 import { ALLOWANCE } from '../core/models';
 import type { Category } from '../core/models';
-import { errorMessage } from '../core/session';
 import { AllowancesComponent } from '../shared/allowances.component';
+import { AmountFormComponent } from '../shared/amount-form.component';
+import type { AmountFormProps } from '../shared/amount-form.component';
 import { CategoryFormComponent } from '../shared/category-form.component';
 import { MonthSwitcherComponent } from '../shared/month-switcher.component';
 
@@ -100,8 +99,6 @@ import { MonthSwitcherComponent } from '../shared/month-switcher.component';
 })
 export class BudgetPage {
   readonly store = inject(FinanceStore);
-  private readonly alerts = inject(AlertController);
-  private readonly toasts = inject(ToastController);
   private readonly modals = inject(ModalController);
   readonly rupiah = rupiah;
   readonly abs = Math.abs;
@@ -124,39 +121,26 @@ export class BudgetPage {
     await modal.present();
   }
 
-  private async notify(message: string): Promise<void> {
-    const toast = await this.toasts.create({ message, color: 'danger', duration: 2500, position: 'top' });
-    await toast.present();
-  }
-
   async edit(category: Category): Promise<void> {
     if (this.store.expired()) {
       return;
     }
-    const alert = await this.alerts.create({
-      header: `${category.icon} ${category.name}`,
-      message: 'Batas per bulan (Rp). Kosongkan untuk menghapus.',
-      inputs: [
-        {
-          name: 'amount',
-          type: 'text',
-          value: formatAmount(this.store.budgets()[category.id] ?? 0),
-          attributes: { inputmode: 'numeric' },
-          placeholder: 'contoh: 1.500.000',
-        },
-      ],
-      buttons: [
-        { text: 'Batal', role: 'cancel' },
-        {
-          text: 'Simpan',
-          handler: (value: { amount: string }) => {
-            void this.store
-              .setBudget(category.id, parseAmount(value.amount))
-              .catch((error: unknown) => this.notify(errorMessage(error)));
-          },
-        },
-      ],
+    const spent = this.store.familySpent()[category.id] ?? 0;
+    const componentProps: AmountFormProps = {
+      icon: category.icon,
+      heading: category.name,
+      subtitle: `Terpakai ${rupiah(spent)} di ${monthLabel(this.store.month())}`,
+      label: 'Batas belanja per bulan',
+      current: this.store.budgets()[category.id] ?? 0,
+      hint: 'Batas yang sama berlaku untuk setiap bulan.',
+      removeText: 'Hapus batas',
+      save: (amount) => this.store.setBudget(category.id, amount),
+    };
+    const modal = await this.modals.create({
+      component: AmountFormComponent,
+      componentProps,
+      cssClass: 'sheet-modal',
     });
-    await alert.present();
+    await modal.present();
   }
 }

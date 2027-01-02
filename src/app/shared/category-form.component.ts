@@ -8,6 +8,7 @@ import {
   IonInput,
   IonItem,
   IonList,
+  IonSpinner,
   IonTitle,
   IonToolbar,
   ModalController,
@@ -21,7 +22,19 @@ const ICONS = ['🏷️', '🐐', '🤝', '🚗', '✈️', '🕌', '👶', '�
 
 @Component({
   selector: 'app-category-form',
-  imports: [IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, IonList, IonItem, IonInput, IonFooter],
+  imports: [
+    IonHeader,
+    IonToolbar,
+    IonTitle,
+    IonButtons,
+    IonButton,
+    IonContent,
+    IonList,
+    IonItem,
+    IonInput,
+    IonFooter,
+    IonSpinner,
+  ],
   template: `
     <ion-header class="ion-no-border">
       <ion-toolbar>
@@ -64,7 +77,11 @@ const ICONS = ['🏷️', '🐐', '🤝', '🚗', '✈️', '🕌', '👶', '�
 
     <ion-footer class="ion-padding">
       <ion-button expand="block" size="large" [disabled]="name().length < 2 || busy()" (click)="save()">
-        Simpan
+        @if (busy()) {
+          <ion-spinner name="crescent"></ion-spinner>
+        } @else {
+          Simpan
+        }
       </ion-button>
     </ion-footer>
   `,

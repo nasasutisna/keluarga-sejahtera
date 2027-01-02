@@ -76,7 +76,13 @@ type Member = NonNullable<Profile['family']>['members'][number];
               <ion-button fill="outline" color="medium" [disabled]="busy()" (click)="confirming.set(false)">
                 Batal
               </ion-button>
-              <ion-button color="danger" [disabled]="busy()" (click)="remove()">Keluarkan</ion-button>
+              <ion-button color="danger" [disabled]="busy()" (click)="remove()">
+                @if (busy()) {
+                  <ion-spinner name="crescent"></ion-spinner>
+                } @else {
+                  Keluarkan
+                }
+              </ion-button>
             </div>
           </div>
         }

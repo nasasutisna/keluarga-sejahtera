@@ -12,9 +12,9 @@
 }
 
 @media (hover: hover) {
-  .actions button, .wallets button, .categories button { cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s; }
-  .actions button:hover, .wallets button:hover, .categories button:hover { border-color: var(--ion-color-primary); }
-  .actions button:hover { transform: translateY(-1px); }
+  .actions button, .wallets button, .categories button { cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s, filter 0.15s; }
+  .wallets button:hover, .categories button:hover { border-color: var(--ion-color-primary); }
+  .actions button:hover { transform: translateY(-1px); filter: brightness(1.08); }
   a.status:hover { text-decoration: underline; }
 }
 
@@ -35,6 +35,20 @@
   .brand-mark { width: 42px; height: 42px; }
   /* Logo sudah ada di sidebar */
   .title-brand img { display: none; }
+  /* Tombol + menjadi tombol lebar di bawah logo */
+  .brand { order: -2; }
+  .tab-add {
+    order: -1; display: flex; flex: none; align-items: center; justify-content: center; gap: 8px; align-self: auto;
+    width: 100%; max-width: none; height: 48px; margin-bottom: 12px; padding: 0; border-radius: 14px;
+    background: linear-gradient(145deg, #23806f 0%, #14524a 100%); color: #fff; font-size: 0.92rem; font-weight: 700;
+    box-shadow: 0 8px 18px rgba(14, 59, 54, 0.25); transition: filter 0.15s;
+  }
+  .tab-add .label { display: inline; }
+  .tab-add:hover { filter: brightness(1.1); }
+  .tab-add:focus-visible { outline: 2px solid var(--ion-color-primary); outline-offset: 3px; }
+  .tab-add .plus, .tab-add:active .plus, .tab-add:focus-visible .plus {
+    position: static; width: auto; height: auto; margin: 0; background: none; box-shadow: none; font-size: 1.35rem; outline: none; transform: none;
+  }
   app-tabs ion-tab-button {
     flex: none; width: 100%; max-width: none; height: 48px; border-radius: 12px; overflow: hidden; --background: transparent;
     cursor: pointer;
@@ -48,7 +62,6 @@
   /* Lebar konten dan judul halaman sejajar */
   .page { max-width: var(--app-page); padding-bottom: 40px; }
   a.status { margin-inline: 16px; }
-  .history { padding-bottom: 104px; }
   app-tabs ion-header ion-toolbar {
     --min-height: 88px;
     padding-inline: max(0px, calc((100% - var(--app-page)) / 2 - 4px));
@@ -90,7 +103,12 @@
   /* Pengaturan: akun di kiri, data di kanan */
   .settings { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 8px; align-items: start; }
   .settings app-account { display: block; }
+  /* Donasi paling atas di HP; di layar lebar di puncak kolom kanan */
+  app-settings .settings { grid-template-rows: auto 1fr; }
+  app-settings app-account { grid-area: 1 / 1 / span 2; }
+  app-settings app-subscription { display: block; grid-area: 1 / 2; }
+  app-settings .settings > section { grid-area: 2 / 2; }
+  app-settings .donation { margin-bottom: 0; }
 
   /* Tombol catat tetap di tepi konten */
-  app-history ion-fab.fab-horizontal-end { inset-inline-end: max(32px, calc((100% - var(--app-page)) / 2 + 32px)); bottom: 32px; }
 }

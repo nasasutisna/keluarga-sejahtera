@@ -5,10 +5,12 @@ import { IonButton, IonIcon, IonSpinner, ModalController, ToastController } from
 import { AccountService } from '../core/account.service';
 import { errorMessage } from '../core/session';
 
+import { PasswordToggleComponent } from './password-toggle.component';
+
 /** Panel lupa password: minta kode lewat email, lalu buat password baru */
 @Component({
   selector: 'app-forgot-password',
-  imports: [IonButton, IonIcon, IonSpinner],
+  imports: [IonButton, IonIcon, IonSpinner, PasswordToggleComponent],
   template: `
     <div class="member-panel">
       <header>
@@ -40,17 +42,21 @@ import { errorMessage } from '../core/session';
               (input)="code.set(value($event))"
             />
           </label>
-          <label class="field">
-            <span>Password baru</span>
-            <input
-              type="password"
-              maxlength="72"
-              autocomplete="new-password"
-              placeholder="minimal 8 karakter"
-              [value]="password()"
-              (input)="password.set(value($event))"
-            />
-          </label>
+          <div class="password-field">
+            <label class="field">
+              <span>Password baru</span>
+              <input
+                #passwordInput
+                type="password"
+                maxlength="72"
+                autocomplete="new-password"
+                placeholder="minimal 8 karakter"
+                [value]="password()"
+                (input)="password.set(value($event))"
+              />
+            </label>
+            <app-password-toggle [field]="passwordInput" />
+          </div>
         }
 
         <ion-button type="submit" expand="block" [disabled]="busy()">

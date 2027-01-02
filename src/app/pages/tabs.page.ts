@@ -1,5 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { IonIcon, IonLabel, IonTabBar, IonTabButton, IonTabs } from '@ionic/angular';
+
+import { FinanceStore } from '../core/finance.store';
+import { TransactionService } from '../shared/transaction.service';
 
 @Component({
   selector: 'app-tabs',
@@ -19,6 +22,18 @@ import { IonIcon, IonLabel, IonTabBar, IonTabButton, IonTabs } from '@ionic/angu
           <ion-icon name="list"></ion-icon>
           <ion-label>Riwayat</ion-label>
         </ion-tab-button>
+        @if (store.canWrite()) {
+          <button
+            type="button"
+            class="tab-add"
+            aria-label="Tambah catatan"
+            aria-haspopup="dialog"
+            (click)="transactions.choose()"
+          >
+            <span class="plus" aria-hidden="true"><ion-icon name="add"></ion-icon></span>
+            <span class="label">Tambah catatan</span>
+          </button>
+        }
         <ion-tab-button tab="anggaran" href="/anggaran">
           <ion-icon name="pie-chart"></ion-icon>
           <ion-label>Anggaran</ion-label>
@@ -31,4 +46,7 @@ import { IonIcon, IonLabel, IonTabBar, IonTabButton, IonTabs } from '@ionic/angu
     </ion-tabs>
   `,
 })
-export class TabsPage {}
+export class TabsPage {
+  readonly store = inject(FinanceStore);
+  readonly transactions = inject(TransactionService);
+}

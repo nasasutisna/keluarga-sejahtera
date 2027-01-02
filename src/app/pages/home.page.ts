@@ -1,7 +1,17 @@
 import { Component, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { IonCard, IonCardContent, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar } from '@ionic/angular';
+import { Router, RouterLink } from '@angular/router';
+import {
+  IonButton,
+  IonCard,
+  IonCardContent,
+  IonContent,
+  IonHeader,
+  IonIcon,
+  IonTitle,
+  IonToolbar,
+} from '@ionic/angular';
 
+import { AccountService } from '../core/account.service';
 import { FinanceStore } from '../core/finance.store';
 import { rupiah } from '../core/format';
 import { SessionStore, memberStatus } from '../core/session';
@@ -19,6 +29,7 @@ import { WalletSwitcherComponent } from '../shared/wallet-switcher.component';
     IonToolbar,
     IonTitle,
     IonContent,
+    IonButton,
     IonCard,
     IonCardContent,
     IonIcon,
@@ -59,13 +70,26 @@ import { WalletSwitcherComponent } from '../shared/wallet-switcher.component';
             </span>
             <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
           </a>
+        } @else {
+          <section class="login-prompt" aria-label="Masuk atau daftar">
+            <div class="intro">
+              <span class="symbol" aria-hidden="true"><ion-icon name="people"></ion-icon></span>
+              <div>
+                <strong>Catat keuangan bersama keluarga</strong>
+                <p>
+                  Sekarang catatan hanya tersimpan di perangkat ini. Masuk atau daftar agar bisa dilihat dan diisi
+                  bersama.
+                </p>
+              </div>
+            </div>
+            <div class="buttons">
+              <ion-button size="small" (click)="openAccount('login')">Masuk</ion-button>
+              <ion-button size="small" fill="outline" (click)="openAccount('register')">Daftar</ion-button>
+            </div>
+          </section>
         }
         @if (store.syncError()) {
           <a class="status error" routerLink="/pengaturan">{{ store.syncError() }}</a>
-        } @else if (!sessions.session()) {
-          <a class="status" routerLink="/pengaturan">
-            Tersimpan di perangkat ini · masuk untuk berbagi dengan keluarga
-          </a>
         }
         @if (store.pendingCount(); as count) {
           <a class="status" routerLink="/riwayat">{{ count }} catatan tersimpan di perangkat, belum terkirim</a>
@@ -98,25 +122,15 @@ import { WalletSwitcherComponent } from '../shared/wallet-switcher.component';
             @if (store.canWrite()) {
               <div class="actions">
                 <button type="button" class="in" (click)="transactions.open('income')">
-                  <ion-icon name="arrow-down" aria-hidden="true"></ion-icon>
+                  <ion-icon name="add" aria-hidden="true"></ion-icon>
                   Uang Masuk
                 </button>
                 <button type="button" class="out" (click)="transactions.open('expense')">
-                  <ion-icon name="arrow-up" aria-hidden="true"></ion-icon>
+                  <ion-icon name="add" aria-hidden="true"></ion-icon>
                   Uang Keluar
                 </button>
               </div>
-            } @else if (!store.expired()) {
-              <p class="hint ion-padding-horizontal ion-text-center">Dompet anggota lain hanya bisa dilihat.</p>
             }
-
-            @if (store.wallet()) {
-              <p class="hint ion-padding-horizontal ion-text-center">
-                Dompet pribadi: hanya pemilik dan kepala keluarga yang bisa melihat.
-              </p>
-            }
-
-            <app-trend-chart />
 
             @if (top().length) {
               <h2 class="section">Paling banyak dipakai</h2>
@@ -141,6 +155,8 @@ import { WalletSwitcherComponent } from '../shared/wallet-switcher.component';
             }
           </div>
         </div>
+
+        <app-trend-chart />
       </div>
     </ion-content>
   `,
@@ -150,8 +166,10 @@ export class HomePage {
   readonly transactions = inject(TransactionService);
   readonly sessions = inject(SessionStore);
   readonly rupiah = rupiah;
+  private readonly account = inject(AccountService);
+  private readonly router = inject(Router);
 
-  /** Contoh: "Kepala keluarga · Suami" atau "Istri" */
+  /** Contoh: "Pengelola · Suami" atau "Istri" */
   readonly statusLine = computed(() => {
     const session = this.sessions.session();
     const family = session?.family;
@@ -179,4 +197,9 @@ export class HomePage {
       .slice(0, 3)
       .map(([id, amount]) => ({ ...this.store.findCategory(id)!, amount })),
   );
+
+  openAccount(mode: 'login' | 'register'): void {
+    this.account.formMode.set(mode);
+    void this.router.navigateByUrl('/pengaturan');
+  }
 }

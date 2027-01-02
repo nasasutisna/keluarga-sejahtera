@@ -10,6 +10,7 @@ import {
   IonList,
   IonSegment,
   IonSegmentButton,
+  IonSpinner,
   ModalController,
   ToastController,
   IonRouterLink,
@@ -23,9 +24,10 @@ import type { Role } from '../core/session';
 
 import { ForgotPasswordComponent } from './forgot-password.component';
 import { MemberFormComponent } from './member-form.component';
+import { PasswordToggleComponent } from './password-toggle.component';
 import { VerifyEmailComponent } from './verify-email.component';
 
-type Field = 'name' | 'email' | 'password' | 'familyName' | 'inviteCode';
+type Field = 'name' | 'email' | 'password' | 'inviteCode';
 
 @Component({
   selector: 'app-account',
@@ -38,6 +40,8 @@ type Field = 'name' | 'email' | 'password' | 'familyName' | 'inviteCode';
     IonLabel,
     IonSegment,
     IonSegmentButton,
+    IonSpinner,
+    PasswordToggleComponent,
     RouterLink,
     IonRouterLink,
   ],
@@ -87,81 +91,94 @@ type Field = 'name' | 'email' | 'password' | 'familyName' | 'inviteCode';
         }
         @if (needsFamily() && join()) {
           <p class="hint ion-padding-horizontal">
-            Setelah bergabung, kepala keluarga akan menetapkan status Anda. Sebelum itu Anda hanya melihat dompet
+            Setelah bergabung, pengelola keluarga akan menetapkan status Anda. Sebelum itu Anda hanya melihat dompet
             sendiri.
           </p>
         }
         @if (needsFamily() && !join()) {
-          <p class="hint ion-padding-horizontal">Status Anda dalam keluarga</p>
+          <p class="hint ion-padding-horizontal">
+            Anda akan menjadi pengelola keuangan keluarga di aplikasi ini. Status di bawah hanya untuk label, boleh
+            dikosongkan.
+          </p>
           <div class="wallets" role="group" aria-label="Status dalam keluarga">
             @for (r of roles; track r.id) {
               <button
                 type="button"
                 [class.selected]="r.id === role()"
                 [attr.aria-pressed]="r.id === role()"
-                (click)="pickedRole.set(r.id)"
+                (click)="role.set(r.id === role() ? undefined : r.id)"
               >
                 {{ r.name }}
               </button>
             }
           </div>
         }
-        <ion-list [inset]="true">
-          @if (!session() && mode() === 'register') {
-            <ion-item>
-              <ion-input
-                label="Nama"
-                labelPlacement="stacked"
-                placeholder="mis. Ayah"
-                autocomplete="name"
-                (ionInput)="set('name', $event)"
-              ></ion-input>
-            </ion-item>
-          }
-          @if (!session()) {
-            <ion-item>
-              <ion-input
-                label="Email"
-                labelPlacement="stacked"
-                type="email"
-                placeholder="nama@email.com"
-                autocomplete="email"
-                (ionInput)="set('email', $event)"
-              ></ion-input>
-            </ion-item>
-            <ion-item>
-              <ion-input
-                label="Password"
-                labelPlacement="stacked"
-                type="password"
-                [placeholder]="mode() === 'register' ? 'minimal 8 karakter' : '••••••••'"
-                (ionInput)="set('password', $event)"
-              ></ion-input>
-            </ion-item>
-          }
-          @if (needsFamily()) {
-            <ion-item>
-              @if (join()) {
+        @if (!session() || join()) {
+          <ion-list [inset]="true">
+            @if (!session() && mode() === 'register') {
+              <ion-item>
+                <ion-input
+                  label="Nama"
+                  labelPlacement="stacked"
+                  placeholder="mis. Ayah"
+                  autocomplete="name"
+                  (ionInput)="set('name', $event)"
+                ></ion-input>
+              </ion-item>
+            }
+            @if (!session()) {
+              <ion-item>
+                <ion-input
+                  label="Email"
+                  labelPlacement="stacked"
+                  type="email"
+                  placeholder="nama@email.com"
+                  autocomplete="email"
+                  (ionInput)="set('email', $event)"
+                ></ion-input>
+              </ion-item>
+              <ion-item>
+                <ion-input
+                  #passwordInput
+                  label="Password"
+                  labelPlacement="stacked"
+                  type="password"
+                  [placeholder]="mode() === 'register' ? 'minimal 8 karakter' : '••••••••'"
+                  (ionInput)="set('password', $event)"
+                >
+                  <app-password-toggle slot="end" [field]="passwordInput" />
+                </ion-input>
+              </ion-item>
+            }
+            @if (needsFamily() && join()) {
+              <ion-item>
                 <ion-input
                   label="Kode undangan"
                   labelPlacement="stacked"
+                  placeholder="mis. ABCD2345"
                   autocapitalize="characters"
                   (ionInput)="set('inviteCode', $event)"
                 ></ion-input>
-              } @else {
-                <ion-input
-                  label="Nama keluarga"
-                  labelPlacement="stacked"
-                  placeholder="mis. Pak Budi"
-                  (ionInput)="set('familyName', $event)"
-                ></ion-input>
-              }
-            </ion-item>
-          }
-        </ion-list>
+                <ion-button
+                  slot="end"
+                  type="button"
+                  fill="clear"
+                  aria-label="Apa itu kode undangan?"
+                  (click)="explainInviteCode()"
+                >
+                  <ion-icon slot="icon-only" name="information-circle-outline" aria-hidden="true"></ion-icon>
+                </ion-button>
+              </ion-item>
+            }
+          </ion-list>
+        }
         <div class="ion-padding-horizontal">
           <ion-button type="submit" expand="block" [disabled]="busy()">
-            {{ session() ? 'Lanjutkan' : mode() === 'register' ? 'Daftar' : 'Masuk' }}
+            @if (loading() === 'submit') {
+              <ion-spinner name="crescent"></ion-spinner>
+            } @else {
+              {{ session() ? 'Lanjutkan' : mode() === 'register' ? 'Daftar' : 'Masuk' }}
+            }
           </ion-button>
           @if (!session() && mode() === 'login') {
             <ion-button fill="clear" expand="block" (click)="forgotPassword()">Lupa password?</ion-button>
@@ -174,7 +191,11 @@ type Field = 'name' | 'email' | 'password' | 'familyName' | 'inviteCode';
       @if (store.familyAccess() && !store.expired() && store.localCount()) {
         <div class="ion-padding-horizontal ion-padding-bottom">
           <ion-button expand="block" [disabled]="busy()" (click)="offerUpload()">
-            Unggah {{ store.localCount() }} catatan dari perangkat ini
+            @if (loading() === 'upload') {
+              <ion-spinner name="crescent"></ion-spinner>
+            } @else {
+              Unggah {{ store.localCount() }} catatan dari perangkat ini
+            }
           </ion-button>
         </div>
       }
@@ -182,14 +203,18 @@ type Field = 'name' | 'email' | 'password' | 'familyName' | 'inviteCode';
         <ion-list [inset]="true">
           <ion-item button [detail]="false" (click)="copyCode(family.inviteCode)">
             <ion-label>
-              <p>Keluarga {{ family.name }} · kode undangan</p>
+              <p>Keluarga {{ familyName() }} · kode undangan</p>
               <h3 class="code">{{ family.inviteCode }}</h3>
             </ion-label>
             <ion-icon slot="end" name="copy-outline" aria-label="Salin"></ion-icon>
           </ion-item>
           @if (isOwner()) {
-            <ion-item button [detail]="false" (click)="run(resetCode)">
-              <ion-icon slot="start" name="refresh-outline" aria-hidden="true"></ion-icon>
+            <ion-item button [detail]="false" [disabled]="busy()" (click)="run('reset', resetCode)">
+              @if (loading() === 'reset') {
+                <ion-spinner slot="start" name="crescent"></ion-spinner>
+              } @else {
+                <ion-icon slot="start" name="refresh-outline" aria-hidden="true"></ion-icon>
+              }
               <ion-label>Ganti kode undangan</ion-label>
             </ion-item>
           }
@@ -242,17 +267,24 @@ export class AccountComponent {
   private readonly toasts = inject(ToastController);
 
   readonly session = this.sessions.session;
-  readonly mode = signal<'login' | 'register'>('login');
+  readonly mode = this.account.formMode;
   readonly join = signal(false);
-  readonly busy = signal(false);
+  /** Tombol yang sedang memproses, kosong bila tidak ada */
+  readonly loading = signal('');
+  readonly busy = computed(() => !!this.loading());
   readonly needsFamily = computed(() => !!this.session() || this.mode() === 'register');
   readonly isOwner = computed(() => this.session()?.user.id === this.session()?.family?.ownerId);
+  /** Nama pengelola keluarga, ikut berubah bila ia mengganti nama */
+  readonly familyName = computed(() => {
+    const family = this.session()?.family;
+    return family?.members.find((m) => m.id === family.ownerId)?.name ?? family?.name;
+  });
   readonly resetCode = (): Promise<void> => this.account.resetInviteCode();
 
   readonly roles = ROLES;
   readonly status = memberStatus;
-  readonly pickedRole = signal<Role | null>(null);
-  readonly role = computed<Role>(() => this.pickedRole() ?? 'suami');
+  /** Hanya label: pembuat keluarga selalu pengelola, jadi boleh kosong */
+  readonly role = signal<Role | undefined>(undefined);
 
   private fields: Partial<Record<Field, string>> = {};
 
@@ -266,13 +298,14 @@ export class AccountComponent {
 
   async submit(event: Event): Promise<void> {
     event.preventDefault();
-    const { name = '', email = '', password = '', familyName, inviteCode } = this.fields;
+    const { name = '', email = '', password = '', inviteCode } = this.fields;
     const role = this.role();
-    const family = this.join() ? { inviteCode } : { familyName, role };
+    // Pembuat keluarga = pengelola, jadi namanya dipakai sebagai nama keluarga
+    const family = this.join() ? { inviteCode } : { familyName: this.session()?.user.name ?? name, role };
     const loggingIn = !this.session() && this.mode() === 'login';
     const registration = { name, email: email.trim(), password, ...family };
     const registering = !this.session() && !loggingIn;
-    let ok = await this.run(() => {
+    let ok = await this.run('submit', () => {
       if (this.session()) {
         return this.account.joinFamily(family);
       }
@@ -321,9 +354,9 @@ export class AccountComponent {
   async offerUpload(): Promise<void> {
     await this.confirm(
       'Unggah data perangkat?',
-      `${this.store.localCount()} catatan di perangkat ini akan dipindahkan ke keluarga ${this.session()?.family?.name} dan bisa dilihat semua anggota.`,
+      `${this.store.localCount()} catatan di perangkat ini akan dipindahkan ke keluarga ${this.familyName()} dan bisa dilihat semua anggota.`,
       'Unggah',
-      () => void this.run(() => this.store.uploadLocal(), 'Data berhasil diunggah'),
+      () => void this.run('upload', () => this.store.uploadLocal(), 'Data berhasil diunggah'),
     );
   }
 
@@ -336,6 +369,16 @@ export class AccountComponent {
     await modal.present();
   }
 
+  async explainInviteCode(): Promise<void> {
+    const alert = await this.alerts.create({
+      header: 'Apa itu kode undangan?',
+      message:
+        'Kode 8 huruf/angka untuk bergabung ke keluarga yang sudah dibuat di aplikasi ini. Minta kodenya ke pengelola keluarga; ia bisa melihatnya di menu Pengaturan, bagian Akun & Keluarga.',
+      buttons: ['Mengerti'],
+    });
+    await alert.present();
+  }
+
   async copyCode(code: string): Promise<void> {
     // Clipboard hanya tersedia di HTTPS / localhost
     try {
@@ -346,11 +389,11 @@ export class AccountComponent {
     }
   }
 
-  async run(action: () => Promise<void>, success?: string): Promise<boolean> {
+  async run(button: string, action: () => Promise<void>, success?: string): Promise<boolean> {
     if (this.busy()) {
       return false;
     }
-    this.busy.set(true);
+    this.loading.set(button);
     try {
       await action();
       if (success) {
@@ -361,7 +404,7 @@ export class AccountComponent {
       await this.notify(errorMessage(error));
       return false;
     } finally {
-      this.busy.set(false);
+      this.loading.set('');
     }
   }
 

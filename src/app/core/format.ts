@@ -40,6 +40,17 @@ export function dayLabel(date: string, now = new Date()): string {
   });
 }
 
+/** "2027-01-02" -> "Sab, 2 Jan 2027" */
+export function dateLabel(date: string): string {
+  const [y, m, d] = date.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('id-ID', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
 export function shiftMonth(month: string, step: number): string {
   const [y, m] = month.split('-').map(Number);
   return toDateString(new Date(y, m - 1 + step, 1)).slice(0, 7);

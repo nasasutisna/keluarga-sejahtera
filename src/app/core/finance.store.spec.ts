@@ -7,7 +7,7 @@ import { parseAmount, rupiah, shiftMonth } from './format';
 import type { Transaction } from './models';
 import { OUTBOX_KEY } from './outbox';
 import { SessionStore, authInterceptor } from './session';
-import type { Session } from './session';
+import type { Role, Session } from './session';
 
 const tx = (over: Partial<Transaction>): Transaction => ({
   id: '1',
@@ -118,6 +118,34 @@ describe('FinanceStore', () => {
     expect(store.expense()).toBe(200);
     expect(store.balance()).toBe(300);
     expect(store.familySpent()).toEqual({ jatah: 500 });
+  });
+
+  it('tab dompet memakai status anggota bila sudah diatur', () => {
+    const store = TestBed.inject(FinanceStore);
+    const sessions = TestBed.inject(SessionStore);
+    const login = (members: { id: string; name: string; role?: Role }[]): string[] => {
+      sessions.set({
+        token: 't',
+        user: { id: 'a', name: 'Budi', email: 'b@x.id' },
+        family: { name: 'Kami', inviteCode: 'ABCDEFGH', ownerId: 'a', members },
+      });
+      return store.walletTabs().map((w) => w.label);
+    };
+    expect(
+      login([
+        { id: 'a', name: 'Budi', role: 'suami' },
+        { id: 'b', name: 'Winda', role: 'istri' },
+        { id: 'c', name: 'Rani' },
+      ]),
+    ).toEqual(['Keluarga', 'Pribadi', 'Istri', 'Rani']);
+    expect(
+      login([
+        { id: 'a', name: 'Budi' },
+        { id: 'c', name: 'Rani', role: 'anak' },
+        { id: 'd', name: 'Dika', role: 'anak' },
+        { id: 'e', name: 'Nenek', role: 'lainnya' },
+      ]),
+    ).toEqual(['Keluarga', 'Pribadi', 'Anak · Rani', 'Anak · Dika', 'Nenek']);
   });
 
   it('akun anak hanya punya dompet sendiri', () => {

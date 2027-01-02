@@ -16,10 +16,10 @@ export const ROLES: { id: Role; name: string }[] = [
   { id: 'lainnya', name: 'Lainnya' },
 ];
 
-/** Contoh: "Kepala keluarga · Suami" */
+/** Contoh: "Pengelola · Suami" */
 export function memberStatus(member: { id: string; role?: Role | null }, headId: string): string {
   const role = ROLES.find((r) => r.id === member.role)?.name;
-  const head = member.id === headId ? 'Kepala keluarga' : '';
+  const head = member.id === headId ? 'Pengelola' : '';
   return [head, role].filter(Boolean).join(' · ') || 'Status belum diatur';
 }
 

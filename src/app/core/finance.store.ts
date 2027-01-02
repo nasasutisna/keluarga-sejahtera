@@ -10,7 +10,7 @@ import { ALLOWANCE, allCategories } from './models';
 import type { Budgets, Category, CustomCategory, FinanceData, Transaction } from './models';
 import { Outbox } from './outbox';
 import type { OutboxEntry } from './outbox';
-import { SessionStore, errorMessage, isUnreachable } from './session';
+import { ROLES, SessionStore, errorMessage, isUnreachable } from './session';
 
 export const STORAGE_KEY = 'keuangan-keluarga:v1';
 
@@ -122,14 +122,10 @@ export class FinanceStore {
   /** Langganan habis = data keluarga hanya bisa dibaca. Mode lokal selalu gratis. */
   readonly expired = computed(() => this.subscription()?.active === false);
 
-  /** Menambah kategori: hanya kepala keluarga atau istri */
-  readonly canAddCategory = computed(
-    () =>
-      !this.expired() &&
-      (this.isHead() || this.sessions.session()?.family?.members.find((m) => m.id === this.me())?.role === 'istri'),
-  );
+  /** Menambah kategori: pengelola keluarga, suami, atau istri */
+  readonly canAddCategory = computed(() => this.cloud() && this.familyAccess() && !this.expired());
 
-  /** Dompet yang bisa dilihat: keluarga, milik sendiri, dan (kepala keluarga) milik anggota */
+  /** Dompet yang bisa dilihat: keluarga, milik sendiri, dan (pengelola keluarga) milik anggota */
   readonly wallets = computed(() => {
     const family = this.sessions.session()?.family;
     if (!family) {
@@ -140,6 +136,25 @@ export class FinanceStore {
     }
     const others = this.isHead() ? family.members.filter((m) => m.id !== this.me()) : [];
     return [{ id: '', name: 'Keluarga' }, { id: this.me(), name: 'Saya' }, ...others];
+  });
+
+  /** Tulisan di tab dompet: "Pribadi" untuk milik sendiri, status anggota lain bila sudah diatur, selain itu namanya */
+  readonly walletTabs = computed(() => {
+    const members = this.sessions.session()?.family?.members ?? [];
+    const wallets = this.wallets().map(({ id, name }) => {
+      if (id && id === this.me()) {
+        return { id, name: 'Pribadi' };
+      }
+      const member = members.find((m) => m.id === id);
+      // "Lainnya" tidak menjelaskan dompet siapa, jadi tetap memakai nama
+      const role = member?.role === 'lainnya' ? undefined : ROLES.find((r) => r.id === member?.role)?.name;
+      return { id, name, role, memberName: member?.name };
+    });
+    return wallets.map(({ id, name, role, memberName }) => {
+      // Mis. dua anak: nama ditambahkan agar tabnya bisa dibedakan
+      const shared = wallets.filter((w) => w.role === role).length > 1;
+      return { id, label: !role ? name : shared ? `${role} · ${memberName}` : role };
+    });
   });
 
   private readonly selectedWallet = signal('');
@@ -362,21 +377,6 @@ export class FinanceStore {
       delete budgets[categoryId];
     }
     this.commit({ ...this.localData(), budgets });
-  }
-
-  export(): string {
-    return JSON.stringify(this.data(), null, 2);
-  }
-
-  /** Mode lokal: mengganti semua data. Mode server: digabungkan. */
-  async import(json: string): Promise<void> {
-    const data = parseData(json);
-    if (this.cloud()) {
-      await this.send(this.http.post(`${this.api}/data/import`, data));
-    } else {
-      // Tanpa login hanya ada dompet keluarga
-      this.commit({ ...data, transactions: data.transactions.filter((t) => !t.ownerId) });
-    }
   }
 
   /** Pindahkan catatan di perangkat ke keluarga, lalu kosongkan yang lokal */

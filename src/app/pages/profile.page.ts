@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   IonBackButton,
@@ -10,6 +10,7 @@ import {
   IonItem,
   IonList,
   IonRouterLink,
+  IonSpinner,
   IonTitle,
   IonToolbar,
   ToastController,
@@ -18,6 +19,7 @@ import {
 import { AccountService } from '../core/account.service';
 import { toAvatar } from '../core/photo';
 import { SessionStore, errorMessage } from '../core/session';
+import { PasswordToggleComponent } from '../shared/password-toggle.component';
 
 @Component({
   selector: 'app-profile',
@@ -34,6 +36,8 @@ import { SessionStore, errorMessage } from '../core/session';
     IonItem,
     IonInput,
     IonButton,
+    IonSpinner,
+    PasswordToggleComponent,
   ],
   template: `
     <ion-header class="ion-no-border">
@@ -59,11 +63,19 @@ import { SessionStore, errorMessage } from '../core/session';
               </span>
               <h2>{{ current.user.name }}</h2>
               <ion-button fill="outline" [disabled]="busy()" (click)="file.click()">
-                {{ current.user.photo ? 'Ganti foto' : 'Pilih foto' }}
+                @if (loading() === 'photo') {
+                  <ion-spinner name="crescent"></ion-spinner>
+                } @else {
+                  {{ current.user.photo ? 'Ganti foto' : 'Pilih foto' }}
+                }
               </ion-button>
               @if (current.user.photo) {
                 <ion-button fill="clear" color="danger" [disabled]="busy()" (click)="removePhoto()">
-                  Hapus foto
+                  @if (loading() === 'remove-photo') {
+                    <ion-spinner name="crescent"></ion-spinner>
+                  } @else {
+                    Hapus foto
+                  }
                 </ion-button>
               }
               <input #file type="file" accept="image/*" hidden (change)="pickPhoto($event)" />
@@ -87,18 +99,25 @@ import { SessionStore, errorMessage } from '../core/session';
                 </ion-item>
                 <ion-item>
                   <ion-input
+                    #emailPasswordInput
                     label="Password saat ini"
                     labelPlacement="stacked"
                     type="password"
                     autocomplete="current-password"
                     [value]="emailPassword()"
                     (ionInput)="emailPassword.set(value($event))"
-                  ></ion-input>
+                  >
+                    <app-password-toggle slot="end" [field]="emailPasswordInput" />
+                  </ion-input>
                 </ion-item>
               </ion-list>
               <div class="ion-padding-horizontal">
                 <ion-button type="submit" expand="block" [disabled]="busy() || !email().trim() || !emailPassword()">
-                  Simpan email
+                  @if (loading() === 'email') {
+                    <ion-spinner name="crescent"></ion-spinner>
+                  } @else {
+                    Simpan email
+                  }
                 </ion-button>
               </div>
             </form>
@@ -109,16 +128,20 @@ import { SessionStore, errorMessage } from '../core/session';
               <ion-list [inset]="true">
                 <ion-item>
                   <ion-input
+                    #currentPasswordInput
                     label="Password saat ini"
                     labelPlacement="stacked"
                     type="password"
                     autocomplete="current-password"
                     [value]="currentPassword()"
                     (ionInput)="currentPassword.set(value($event))"
-                  ></ion-input>
+                  >
+                    <app-password-toggle slot="end" [field]="currentPasswordInput" />
+                  </ion-input>
                 </ion-item>
                 <ion-item>
                   <ion-input
+                    #newPasswordInput
                     label="Password baru"
                     labelPlacement="stacked"
                     type="password"
@@ -126,17 +149,22 @@ import { SessionStore, errorMessage } from '../core/session';
                     placeholder="minimal 8 karakter"
                     [value]="newPassword()"
                     (ionInput)="newPassword.set(value($event))"
-                  ></ion-input>
+                  >
+                    <app-password-toggle slot="end" [field]="newPasswordInput" />
+                  </ion-input>
                 </ion-item>
                 <ion-item>
                   <ion-input
+                    #repeatPasswordInput
                     label="Ulangi password baru"
                     labelPlacement="stacked"
                     type="password"
                     autocomplete="new-password"
                     [value]="repeatPassword()"
                     (ionInput)="repeatPassword.set(value($event))"
-                  ></ion-input>
+                  >
+                    <app-password-toggle slot="end" [field]="repeatPasswordInput" />
+                  </ion-input>
                 </ion-item>
               </ion-list>
               <div class="ion-padding-horizontal ion-padding-bottom">
@@ -145,7 +173,11 @@ import { SessionStore, errorMessage } from '../core/session';
                   expand="block"
                   [disabled]="busy() || !currentPassword() || !newPassword() || !repeatPassword()"
                 >
-                  Ganti password
+                  @if (loading() === 'password') {
+                    <ion-spinner name="crescent"></ion-spinner>
+                  } @else {
+                    Ganti password
+                  }
                 </ion-button>
               </div>
             </form>
@@ -163,7 +195,9 @@ export class ProfilePage {
   private readonly toasts = inject(ToastController);
   readonly session = inject(SessionStore).session;
 
-  readonly busy = signal(false);
+  /** Tombol yang sedang memproses, kosong bila tidak ada */
+  readonly loading = signal('');
+  readonly busy = computed(() => !!this.loading());
   readonly email = signal('');
   readonly emailPassword = signal('');
   readonly currentPassword = signal('');
@@ -188,11 +222,11 @@ export class ProfilePage {
       await this.notify('Foto tidak bisa dibaca, coba format JPG atau PNG');
       return;
     }
-    await this.run(() => this.account.setPhoto(photo), 'Foto disimpan');
+    await this.run('photo', () => this.account.setPhoto(photo), 'Foto disimpan');
   }
 
   async removePhoto(): Promise<void> {
-    await this.run(() => this.account.setPhoto(''), 'Foto dihapus');
+    await this.run('remove-photo', () => this.account.setPhoto(''), 'Foto dihapus');
   }
 
   async saveEmail(event: Event): Promise<void> {
@@ -202,7 +236,7 @@ export class ProfilePage {
     if (!email || !password) {
       return;
     }
-    if (await this.run(() => this.account.setEmail(email, password), 'Email disimpan')) {
+    if (await this.run('email', () => this.account.setEmail(email, password), 'Email disimpan')) {
       this.email.set('');
       this.emailPassword.set('');
     }
@@ -223,18 +257,18 @@ export class ProfilePage {
       await this.notify('Ulangan password tidak sama');
       return;
     }
-    if (await this.run(() => this.account.setPassword(current, next), 'Password diganti')) {
+    if (await this.run('password', () => this.account.setPassword(current, next), 'Password diganti')) {
       this.currentPassword.set('');
       this.newPassword.set('');
       this.repeatPassword.set('');
     }
   }
 
-  private async run(action: () => Promise<void>, success: string): Promise<boolean> {
+  private async run(button: string, action: () => Promise<void>, success: string): Promise<boolean> {
     if (this.busy()) {
       return false;
     }
-    this.busy.set(true);
+    this.loading.set(button);
     try {
       await action();
       await this.notify(success);
@@ -243,7 +277,7 @@ export class ProfilePage {
       await this.notify(errorMessage(error));
       return false;
     } finally {
-      this.busy.set(false);
+      this.loading.set('');
     }
   }
 

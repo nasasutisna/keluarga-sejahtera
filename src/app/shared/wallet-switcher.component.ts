@@ -5,16 +5,16 @@ import { FinanceStore } from '../core/finance.store';
 @Component({
   selector: 'app-wallet-switcher',
   template: `
-    @if (store.wallets().length) {
+    @if (store.walletTabs().length) {
       <div class="wallets" role="group" aria-label="Pilih dompet">
-        @for (w of store.wallets(); track w.id) {
+        @for (w of store.walletTabs(); track w.id) {
           <button
             type="button"
             [class.selected]="w.id === store.wallet()"
             [attr.aria-pressed]="w.id === store.wallet()"
             (click)="store.selectWallet(w.id)"
           >
-            {{ w.name }}
+            {{ w.label }}
           </button>
         }
       </div>

@@ -1,22 +1,10 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import {
-  IonContent,
-  IonFab,
-  IonFabButton,
-  IonHeader,
-  IonIcon,
-  IonLabel,
-  IonSegment,
-  IonSegmentButton,
-  IonTitle,
-  IonToolbar,
-} from '@ionic/angular';
+import { IonContent, IonHeader, IonLabel, IonSegment, IonSegmentButton, IonTitle, IonToolbar } from '@ionic/angular';
 
 import { FinanceStore } from '../core/finance.store';
 import type { TransactionType } from '../core/models';
 import { MonthSwitcherComponent } from '../shared/month-switcher.component';
 import { TransactionListComponent } from '../shared/transaction-list.component';
-import { TransactionService } from '../shared/transaction.service';
 import { WalletSwitcherComponent } from '../shared/wallet-switcher.component';
 
 type Filter = TransactionType | 'all';
@@ -31,9 +19,6 @@ type Filter = TransactionType | 'all';
     IonSegment,
     IonSegmentButton,
     IonLabel,
-    IonFab,
-    IonFabButton,
-    IonIcon,
     WalletSwitcherComponent,
     MonthSwitcherComponent,
     TransactionListComponent,
@@ -64,23 +49,11 @@ type Filter = TransactionType | 'all';
           <p class="empty">Tidak ada catatan.</p>
         }
       </div>
-
-      @if (store.canWrite()) {
-        <ion-fab slot="fixed" vertical="bottom" horizontal="end">
-          <ion-fab-button
-            aria-label="Catat pengeluaran"
-            (click)="transactions.open(filter() === 'income' ? 'income' : 'expense')"
-          >
-            <ion-icon name="add"></ion-icon>
-          </ion-fab-button>
-        </ion-fab>
-      }
     </ion-content>
   `,
 })
 export class HistoryPage {
   readonly store = inject(FinanceStore);
-  readonly transactions = inject(TransactionService);
   readonly filter = signal<Filter>('all');
 
   readonly items = computed(() =>

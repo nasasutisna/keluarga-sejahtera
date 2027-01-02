@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { IonButton, IonIcon, IonSpinner, ModalController, ToastController } from '@ionic/angular';
 
 import { AccountService } from '../core/account.service';
@@ -36,13 +36,19 @@ import { errorMessage } from '../core/session';
         </label>
 
         <ion-button type="submit" expand="block" [disabled]="busy()">
-          @if (busy()) {
+          @if (loading() === 'submit') {
             <ion-spinner name="crescent"></ion-spinner>
           } @else {
             Verifikasi
           }
         </ion-button>
-        <ion-button fill="clear" expand="block" [disabled]="busy()" (click)="resend()">Kirim ulang kode</ion-button>
+        <ion-button fill="clear" expand="block" [disabled]="busy()" (click)="resend()">
+          @if (loading() === 'resend') {
+            <ion-spinner name="crescent"></ion-spinner>
+          } @else {
+            Kirim ulang kode
+          }
+        </ion-button>
       </form>
     </div>
   `,
@@ -56,7 +62,9 @@ export class VerifyEmailComponent {
   private readonly toasts = inject(ToastController);
 
   readonly code = signal('');
-  readonly busy = signal(false);
+  /** Tombol yang sedang memproses, kosong bila tidak ada */
+  readonly loading = signal('');
+  readonly busy = computed(() => !!this.loading());
 
   value(event: Event): string {
     return (event.target as HTMLInputElement).value;
@@ -72,7 +80,7 @@ export class VerifyEmailComponent {
       await this.notify('Isi kode dari email');
       return;
     }
-    await this.run(async () => {
+    await this.run('submit', async () => {
       const { email, password } = this.registration;
       await this.account.verifyEmail(email, password, this.code());
       await this.close();
@@ -81,24 +89,24 @@ export class VerifyEmailComponent {
   }
 
   resend(): Promise<void> {
-    return this.run(async () => {
+    return this.run('resend', async () => {
       await this.account.register(this.registration);
       // Server tidak mengirim ulang dalam 60 detik sejak kiriman terakhir
       await this.notify('Cek email Anda. Kode baru bisa diminta tiap 1 menit');
     });
   }
 
-  private async run(action: () => Promise<void>): Promise<void> {
+  private async run(button: string, action: () => Promise<void>): Promise<void> {
     if (this.busy()) {
       return;
     }
-    this.busy.set(true);
+    this.loading.set(button);
     try {
       await action();
     } catch (error) {
       await this.notify(errorMessage(error));
     } finally {
-      this.busy.set(false);
+      this.loading.set('');
     }
   }
 

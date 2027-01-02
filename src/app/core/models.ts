@@ -84,7 +84,7 @@ export const CATEGORIES: Category[] = [
   category('kesehatan', 'Kesehatan', '💊', 'expense'),
   category('cicilan', 'Cicilan', '🏠', 'expense', FAMILY),
   category('sedekah', 'Sedekah', '🤲', 'expense'),
-  category('tabungan', 'Tabungan', '🐷', 'expense'),
+  category('tabungan', 'Tabungan', '🏦', 'expense'),
   category('hiburan', 'Hiburan', '🎉', 'expense'),
   category('keluar-lain', 'Lainnya', '📦', 'expense'),
 ];

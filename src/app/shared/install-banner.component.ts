@@ -39,7 +39,8 @@ import { SessionStore } from '../core/session';
             <p>Setelah terpasang, Anda perlu masuk sekali lagi.</p>
           } @else {
             <p class="warn">
-              Catatan di browser ini tidak ikut pindah. Cadangkan dulu di Pengaturan, lalu pulihkan di aplikasi.
+              Catatan di browser ini tidak ikut pindah. Masuk atau daftar dulu di Pengaturan dan unggah catatannya, lalu
+              masuk lagi di aplikasi.
             </p>
           }
         }
